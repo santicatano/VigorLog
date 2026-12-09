@@ -1,0 +1,6 @@
+{
+  "name": "VigorLog - Registro de Gimnasio y Progreso",
+  "description": "Registra tus repeticiones, series, peso y ejercicios de gimnasio con análisis intuitivo del progreso semanal, volumen y récords personales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
