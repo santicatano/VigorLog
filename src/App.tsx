@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
-import { Dumbbell, TrendingUp, History, BookOpen } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Dumbbell, TrendingUp, History, BookOpen, AlertCircle, X } from 'lucide-react';
+import { registerSW } from 'virtual:pwa-register';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { WorkoutProvider, useWorkout } from './context/WorkoutContext';
 import { Header, NavTab } from './components/Header';
 import { WorkoutLogger } from './components/WorkoutLogger';
@@ -13,11 +15,20 @@ import { WorkoutHistory } from './components/WorkoutHistory';
 import { ExerciseLibrary } from './components/ExerciseLibrary';
 import { RestTimerFloating } from './components/RestTimerFloating';
 import { BackupModal } from './components/BackupModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { OfflineIndicator } from './components/PWAInstallButton';
 
 const AppContent: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<NavTab>('logger');
   const [isBackupOpen, setIsBackupOpen] = useState(false);
-  const { activeWorkout } = useWorkout();
+  const { user, authError, clearAuthError } = useAuth();
+  const { activeWorkout, syncError, clearSyncError } = useWorkout();
+
+  useEffect(() => {
+    registerSW({ immediate: true });
+  }, []);
+
+  const bannerError = syncError || authError;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
@@ -27,6 +38,27 @@ const AppContent: React.FC = () => {
         onSelectTab={setCurrentTab}
         onOpenBackup={() => setIsBackupOpen(true)}
       />
+
+      {bannerError && (
+        <div className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-200">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+              <span>{bannerError}</span>
+            </div>
+            <button
+              onClick={() => {
+                clearSyncError();
+                clearAuthError();
+              }}
+              className="p-1 text-red-300 hover:text-white cursor-pointer"
+              aria-label="Cerrar alerta"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main View Area */}
       <main className="flex-1">
@@ -43,14 +75,18 @@ const AppContent: React.FC = () => {
         {currentTab === 'exercises' && <ExerciseLibrary />}
       </main>
 
-      {/* Floating Rest Timer */}
+      {/* Floating Rest Timer & Offline Indicator */}
       <RestTimerFloating />
+      <OfflineIndicator />
 
       {/* Settings & Backup Modal */}
       <BackupModal isOpen={isBackupOpen} onClose={() => setIsBackupOpen(false)} />
 
       {/* Mobile Fixed Bottom Tab Bar (thumb-zone ergonomics) */}
-      <nav aria-label="Navegación móvil" className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800 bg-slate-950/95 backdrop-blur-md px-2 py-2">
+      <nav
+        aria-label="Navegación móvil"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800 bg-slate-950/95 backdrop-blur-md px-2 py-2"
+      >
         <div className="grid grid-cols-4 items-center gap-1">
           <button
             onClick={() => setCurrentTab('logger')}
@@ -114,7 +150,9 @@ const AppContent: React.FC = () => {
             VigorLog · Registro de series, repeticiones, peso y progreso semanal
           </div>
           <div className="text-slate-400">
-            Datos guardados localmente en tu navegador
+            {user
+              ? 'Sincronizado en la nube con tu cuenta de Google'
+              : 'Modo local · Inicia sesión para sincronizar en la nube'}
           </div>
         </div>
       </footer>
@@ -124,8 +162,12 @@ const AppContent: React.FC = () => {
 
 export default function App() {
   return (
-    <WorkoutProvider>
-      <AppContent />
-    </WorkoutProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <WorkoutProvider>
+          <AppContent />
+        </WorkoutProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

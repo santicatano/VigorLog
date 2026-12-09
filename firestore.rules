@@ -1,0 +1,231 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function userProfileExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // =========================================================================
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'weightUnit', 'defaultRestSeconds', 'soundEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'weightUnit', 'defaultRestSeconds', 'soundEnabled', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.weightUnit is string
+        && data.weightUnit.size() == 2
+        && data.weightUnit in ['kg', 'lb']
+        && data.defaultRestSeconds is number
+        && data.defaultRestSeconds >= 15
+        && data.defaultRestSeconds <= 600
+        && data.soundEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkoutSession(data, userId, workoutId) {
+      return data.keys().hasAll(['id', 'userId', 'date', 'startTime', 'title', 'exercises', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'date', 'startTime', 'endTime', 'durationMinutes', 'title', 'routineTag', 'notes', 'exercises', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == workoutId
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.startTime is string
+        && data.startTime.size() >= 4
+        && data.startTime.size() <= 10
+        && data.startTime.matches('^[0-9]{1,2}:[0-9]{2}$')
+        && (!('endTime' in data) || (data.endTime is string && data.endTime.size() >= 4 && data.endTime.size() <= 10 && data.endTime.matches('^[0-9]{1,2}:[0-9]{2}$')))
+        && (!('durationMinutes' in data) || (data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 600))
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && (!('routineTag' in data) || (data.routineTag is string && data.routineTag.size() <= 40))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.exercises is list
+        && data.exercises.size() <= 30
+        && (data.exercises.size() == 0 || data.exercises[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomExercise(data, userId, exerciseId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'muscleGroup', 'equipment', 'defaultRestSeconds', 'isCustom', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'muscleGroup', 'equipment', 'defaultRestSeconds', 'isCustom', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == exerciseId
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 100
+        && data.muscleGroup is string
+        && data.muscleGroup.size() >= 1
+        && data.muscleGroup.size() <= 20
+        && data.muscleGroup in ['pecho', 'espalda', 'piernas', 'hombros', 'brazos', 'core']
+        && data.equipment is string
+        && data.equipment.size() >= 1
+        && data.equipment.size() <= 20
+        && data.equipment in ['barra', 'mancuerna', 'polea', 'maquina', 'peso_corporal']
+        && data.defaultRestSeconds is number
+        && data.defaultRestSeconds >= 15
+        && data.defaultRestSeconds <= 600
+        && data.isCustom is bool
+        && data.isCustom == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['weightUnit', 'defaultRestSeconds', 'soundEnabled', 'updatedAt']);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Subcollection: Recorded Gym Workout Sessions
+      match /workouts/{workoutId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(workoutId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(workoutId)
+          && isValidWorkoutSession(incoming(), userId, workoutId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userProfileExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(workoutId)
+          && isValidWorkoutSession(incoming(), userId, workoutId)
+          && existing().userId == request.auth.uid
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'startTime', 'endTime', 'durationMinutes', 'title', 'routineTag', 'notes', 'exercises', 'updatedAt'])
+          && userProfileExists(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(workoutId)
+          && existing().userId == request.auth.uid
+          && userProfileExists(userId);
+      }
+
+      // Subcollection: User Custom Exercises
+      match /exercises/{exerciseId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(exerciseId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(exerciseId)
+          && isValidCustomExercise(incoming(), userId, exerciseId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userProfileExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(exerciseId)
+          && isValidCustomExercise(incoming(), userId, exerciseId)
+          && existing().userId == request.auth.uid
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'muscleGroup', 'equipment', 'defaultRestSeconds', 'updatedAt'])
+          && userProfileExists(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(exerciseId)
+          && existing().userId == request.auth.uid
+          && userProfileExists(userId);
+      }
+    }
+  }
+}

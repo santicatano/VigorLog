@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences and root ownership document for VigorLog.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user ID matching the document ID."
+        },
+        "weightUnit": {
+          "type": "string",
+          "enum": ["kg", "lb"],
+          "description": "Preferred weight measurement unit."
+        },
+        "defaultRestSeconds": {
+          "type": "number",
+          "description": "Default rest timer duration in seconds (15 to 600)."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether timer and PR audio cues are enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "weightUnit", "defaultRestSeconds", "soundEnabled", "createdAt", "updatedAt"]
+    },
+    "WorkoutSession": {
+      "title": "WorkoutSession",
+      "description": "A recorded gym workout session containing exercises, sets, reps, and weights.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique workout session identifier matching document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner user ID matching authenticated user."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Workout date in YYYY-MM-DD format."
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10,
+          "pattern": "^[0-9]{1,2}:[0-9]{2}$",
+          "description": "Workout start time in HH:mm format."
+        },
+        "endTime": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10,
+          "pattern": "^[0-9]{1,2}:[0-9]{2}$",
+          "description": "Optional workout end time in HH:mm format."
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Optional duration in minutes (0 to 600)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Workout session title."
+        },
+        "routineTag": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Optional routine category tag (e.g., Push, Pull, Legs)."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional session notes."
+        },
+        "exercises": {
+          "type": "array",
+          "description": "Bounded list (max 30) of performed workout exercises and sets."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the session was saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the session was last modified."
+        }
+      },
+      "required": ["id", "userId", "date", "startTime", "title", "exercises", "createdAt", "updatedAt"]
+    },
+    "CustomExercise": {
+      "title": "CustomExercise",
+      "description": "A user-defined custom gym exercise added to their library.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique custom exercise ID matching document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner user ID matching authenticated user."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the custom exercise."
+        },
+        "muscleGroup": {
+          "type": "string",
+          "enum": ["pecho", "espalda", "piernas", "hombros", "brazos", "core"],
+          "description": "Primary target muscle group."
+        },
+        "equipment": {
+          "type": "string",
+          "enum": ["barra", "mancuerna", "polea", "maquina", "peso_corporal"],
+          "description": "Equipment category."
+        },
+        "defaultRestSeconds": {
+          "type": "number",
+          "description": "Default rest time in seconds (15 to 600)."
+        },
+        "isCustom": {
+          "type": "boolean",
+          "description": "Always true for user-created exercises."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the custom exercise was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the custom exercise was updated."
+        }
+      },
+      "required": ["id", "userId", "name", "muscleGroup", "equipment", "defaultRestSeconds", "isCustom", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user settings and root document for each authenticated user."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutSession" },
+      "description": "Private subcollection of recorded gym workout sessions owned by userId."
+    },
+    "/users/{userId}/exercises/{exerciseId}": {
+      "schema": { "$ref": "#/entities/CustomExercise" },
+      "description": "Private subcollection of user-created custom exercises owned by userId."
+    }
+  }
+}

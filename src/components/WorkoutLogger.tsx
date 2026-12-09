@@ -14,18 +14,25 @@ import {
   Layers,
   ArrowRight,
   Flame,
+  Cloud,
+  CloudUpload,
+  LogIn,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useWorkout } from '../context/WorkoutContext';
 import { ROUTINE_TEMPLATES } from '../data/defaultExercises';
 import { Exercise, MuscleGroup, SetType, WorkoutExercise, WorkoutSet } from '../types/workout';
 import { calculateEstimated1RM, calculateExerciseVolume, calculateSessionVolume } from '../utils/workoutCalculations';
 
 export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({ onNavigateToAnalytics }) => {
+  const { user, authReady, authLoading, signInWithGoogle } = useAuth();
   const {
     activeWorkout,
     exercises,
     settings,
     personalRecords,
+    localPendingMigrationCount,
+    migrateLocalWorkoutsToCloud,
     startNewWorkout,
     startFromTemplate,
     updateActiveWorkout,
@@ -47,6 +54,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
   const [customName, setCustomName] = useState('');
   const [customMuscle, setCustomMuscle] = useState<MuscleGroup>('pecho');
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+  const [migrating, setMigrating] = useState(false);
 
   // Filter exercises for picker
   const filteredExercises = exercises.filter((ex) => {
@@ -73,7 +81,50 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
   // If no active workout, display clean Start Workout Dashboard
   if (!activeWorkout) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 pb-28">
+        {/* Cloud Sync Status / Migration Callout */}
+        {authReady && !user && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3.5">
+            <div className="flex items-center gap-3">
+              <Cloud className="h-5 w-5 shrink-0 text-amber-400" />
+              <p className="text-xs sm:text-sm text-slate-300">
+                Conecta tu cuenta de Google para sincronizar automáticamente tus entrenamientos entre tu celular y computadora.
+              </p>
+            </div>
+            <button
+              onClick={() => void signInWithGoogle()}
+              disabled={authLoading}
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>{authLoading ? 'Conectando...' : 'Sincronizar con Google'}</span>
+            </button>
+          </div>
+        )}
+
+        {authReady && user && localPendingMigrationCount > 0 && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3.5">
+            <div className="flex items-center gap-3">
+              <CloudUpload className="h-5 w-5 shrink-0 text-amber-400" />
+              <p className="text-xs sm:text-sm text-amber-200">
+                Tienes {localPendingMigrationCount} entrenamiento(s) guardado(s) localmente en este dispositivo. ¿Quieres subirlos a tu cuenta en la nube?
+              </p>
+            </div>
+            <button
+              onClick={async () => {
+                setMigrating(true);
+                await migrateLocalWorkoutsToCloud();
+                setMigrating(false);
+              }}
+              disabled={migrating}
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <CloudUpload className="h-3.5 w-3.5" />
+              <span>{migrating ? 'Subiendo...' : 'Subir a la nube'}</span>
+            </button>
+          </div>
+        )}
+
         {/* Welcome Banner */}
         <div className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-6 sm:p-8">
           <div className="max-w-2xl">

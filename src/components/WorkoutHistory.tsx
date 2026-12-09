@@ -22,6 +22,7 @@ export const WorkoutHistory: React.FC<{ onStartWorkout: () => void }> = ({ onSta
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string>('todos');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Filtered workouts
   const filteredWorkouts = workouts.filter((session) => {
@@ -186,17 +187,33 @@ export const WorkoutHistory: React.FC<{ onStartWorkout: () => void }> = ({ onSta
                         {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                       </button>
 
-                      <button
-                        onClick={() => {
-                          if (window.confirm('¿Deseas eliminar esta sesión de tu historial?')) {
-                            deleteWorkout(session.id);
-                          }
-                        }}
-                        className="p-1.5 text-slate-500 hover:text-red-400 rounded-lg transition-colors"
-                        title="Eliminar sesión"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {confirmDeleteId === session.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => {
+                              deleteWorkout(session.id);
+                              setConfirmDeleteId(null);
+                            }}
+                            className="px-2 py-1 rounded-lg bg-red-600 text-[11px] font-bold text-white hover:bg-red-500 cursor-pointer"
+                          >
+                            Borrar
+                          </button>
+                          <button
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1 rounded-lg bg-slate-800 text-[11px] text-slate-300 hover:text-white cursor-pointer"
+                          >
+                            No
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmDeleteId(session.id)}
+                          className="p-1.5 text-slate-500 hover:text-red-400 rounded-lg transition-colors cursor-pointer"
+                          title="Eliminar sesión"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

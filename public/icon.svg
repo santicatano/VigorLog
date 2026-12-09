@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#020617"/>
+  <rect x="44" y="44" width="424" height="424" rx="88" fill="#0f172a" stroke="#1e293b" stroke-width="8"/>
+  <g fill="#f59e0b">
+    <!-- Center barbell shaft -->
+    <rect x="166" y="238" width="180" height="36" rx="12"/>
+    <!-- Left inner plate -->
+    <rect x="128" y="156" width="44" height="200" rx="16"/>
+    <!-- Left outer plate -->
+    <rect x="86" y="190" width="32" height="132" rx="14"/>
+    <!-- Right inner plate -->
+    <rect x="340" y="156" width="44" height="200" rx="16"/>
+    <!-- Right outer plate -->
+    <rect x="394" y="190" width="32" height="132" rx="14"/>
+  </g>
+</svg>
