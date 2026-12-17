@@ -1,4 +1,4 @@
-import { Exercise, MuscleGroup, UserSettings, WorkoutExercise, WorkoutSession, WorkoutSet } from '../types/workout';
+import { CreatineLog, Exercise, MuscleGroup, UserSettings, WorkoutExercise, WorkoutSession, WorkoutSet } from '../types/workout';
 
 const VALID_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
 const VALID_DATE_REGEX = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
@@ -11,6 +11,13 @@ export function formatCurrentTimeHHMM(date = new Date()): string {
   const h = String(date.getHours()).padStart(2, '0');
   const m = String(date.getMinutes()).padStart(2, '0');
   return `${h}:${m}`;
+}
+
+export function getLocalDateString(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 export function sanitizeId(raw: string, prefix = 'doc'): string {
@@ -85,11 +92,16 @@ export function buildUserProfilePayload(
   isCreate: boolean
 ): Record<string, unknown> {
   const rest = Math.max(15, Math.min(600, Math.round(settings.defaultRestSeconds || 90)));
+  const dailyCreatineGrams = Math.max(
+    1,
+    Math.min(30, Math.round((settings.dailyCreatineGrams || 5) * 2) / 2)
+  );
   const base: Record<string, unknown> = {
     uid: sanitizeId(uid, 'user'),
     weightUnit: settings.weightUnit === 'lb' ? 'lb' : 'kg',
     defaultRestSeconds: rest,
     soundEnabled: Boolean(settings.soundEnabled),
+    dailyCreatineGrams,
     updatedAt: timestamp,
   };
   if (isCreate) {
@@ -170,4 +182,32 @@ export function buildCustomExercisePayload(
   }
 
   return { docId, data };
+}
+
+export function buildCreatineLogPayload(
+  uid: string,
+  log: CreatineLog,
+  timestamp: unknown,
+  isCreate: boolean
+): { docId: string; data: Record<string, unknown> } {
+  const dateStr = sanitizeDate(log.date || log.id);
+  const grams = Math.max(0.5, Math.min(30, Math.round((Number(log.grams) || 5) * 10) / 10));
+  const data: Record<string, unknown> = {
+    id: dateStr,
+    userId: sanitizeId(uid, 'user'),
+    date: dateStr,
+    grams,
+    takenAt: sanitizeTime(log.takenAt),
+    updatedAt: timestamp,
+  };
+
+  if (isCreate) {
+    data.createdAt = timestamp;
+  }
+
+  if (typeof log.notes === 'string' && log.notes.trim().length > 0) {
+    data.notes = log.notes.trim().slice(0, 200);
+  }
+
+  return { docId: dateStr, data };
 }

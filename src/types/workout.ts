@@ -72,8 +72,17 @@ export interface RoutineTemplate {
   }[];
 }
 
+export interface CreatineLog {
+  id: string; // YYYY-MM-DD
+  date: string; // YYYY-MM-DD
+  grams: number;
+  takenAt: string; // HH:mm
+  notes?: string;
+}
+
 export interface UserSettings {
   weightUnit: 'kg' | 'lb';
   defaultRestSeconds: number;
   soundEnabled: boolean;
+  dailyCreatineGrams: number;
 }

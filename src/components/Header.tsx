@@ -1,10 +1,20 @@
 import React from 'react';
-import { Dumbbell, TrendingUp, History, BookOpen, Clock, Settings2, Cloud, LogIn } from 'lucide-react';
+import {
+  Dumbbell,
+  TrendingUp,
+  History,
+  BookOpen,
+  Clock,
+  Settings2,
+  Cloud,
+  LogIn,
+  Droplets,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkout } from '../context/WorkoutContext';
 import { PWAInstallButton } from './PWAInstallButton';
 
-export type NavTab = 'logger' | 'analytics' | 'history' | 'exercises';
+export type NavTab = 'logger' | 'creatine' | 'analytics' | 'history' | 'exercises';
 
 interface HeaderProps {
   currentTab: NavTab;
@@ -30,53 +40,65 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, onOpenB
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 gap-2">
         {/* Zone 1: Brand Wordmark */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-slate-950 shadow-sm shadow-amber-500/20 font-bold">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-500 text-slate-950 shadow-sm shadow-teal-500/20 font-bold">
             <Dumbbell className="h-5 w-5" />
           </div>
           <button
             onClick={() => onSelectTab('logger')}
             className="text-left group cursor-pointer focus:outline-none whitespace-nowrap shrink-0"
           >
-            <span className="text-lg font-bold tracking-tight text-white group-hover:text-amber-400 transition-colors">
+            <span className="text-lg font-bold tracking-tight text-white group-hover:text-teal-400 transition-colors">
               VigorLog
             </span>
           </button>
         </div>
 
-        {/* Zone 2: Clean 4 Nav Links (Single-line controls) */}
+        {/* Zone 2: Clean 5 Nav Links (Single-line controls) */}
         <nav className="hidden md:flex items-center gap-1 bg-slate-900/80 p-1 rounded-lg border border-slate-800">
           <button
             onClick={() => onSelectTab('logger')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               currentTab === 'logger'
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
+                ? 'bg-teal-500 text-slate-950 shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
             }`}
           >
             <Dumbbell className="h-3.5 w-3.5" />
             <span>Entrenar</span>
             {activeWorkout && currentTab !== 'logger' && (
-              <span className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-400" />
+              <span className="ml-1 h-1.5 w-1.5 rounded-full bg-teal-400" />
             )}
           </button>
 
           <button
+            onClick={() => onSelectTab('creatine')}
+            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+              currentTab === 'creatine'
+                ? 'bg-teal-500 text-slate-950 shadow-sm'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+            }`}
+          >
+            <Droplets className="h-3.5 w-3.5" />
+            <span>Creatina</span>
+          </button>
+
+          <button
             onClick={() => onSelectTab('analytics')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               currentTab === 'analytics'
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
+                ? 'bg-teal-500 text-slate-950 shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
             }`}
           >
             <TrendingUp className="h-3.5 w-3.5" />
-            <span>Progreso Semanal</span>
+            <span>Progreso</span>
           </button>
 
           <button
             onClick={() => onSelectTab('history')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               currentTab === 'history'
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
+                ? 'bg-teal-500 text-slate-950 shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
             }`}
           >
@@ -86,9 +108,9 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, onOpenB
 
           <button
             onClick={() => onSelectTab('exercises')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               currentTab === 'exercises'
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
+                ? 'bg-teal-500 text-slate-950 shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
             }`}
           >
@@ -100,8 +122,8 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, onOpenB
         {/* Zone 3: Actions (Rest timer, PWA Install, Account/Login, Settings) */}
         <div className="flex items-center gap-2">
           {restTimer.isActive && (
-            <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 text-amber-300 px-2.5 py-1 rounded-md text-xs font-mono font-medium shrink-0">
-              <Clock className="h-3.5 w-3.5 text-amber-400 animate-spin" style={{ animationDuration: '4s' }} />
+            <div className="flex items-center gap-1.5 bg-teal-500/10 border border-teal-500/30 text-teal-300 px-2.5 py-1 rounded-md text-xs font-mono font-medium shrink-0">
+              <Clock className="h-3.5 w-3.5 text-teal-400 animate-spin" style={{ animationDuration: '4s' }} />
               <span className="tabular-nums font-bold">{formatTimerSeconds(restTimer.remainingSeconds)}</span>
             </div>
           )}
@@ -123,7 +145,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, onOpenB
                     className="h-5 w-5 rounded-full object-cover"
                   />
                 ) : (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-slate-950">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-teal-500 text-[10px] font-bold text-slate-950">
                     {userInitial}
                   </span>
                 )}
@@ -132,7 +154,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, onOpenB
                     syncStatus === 'synced'
                       ? 'text-emerald-400'
                       : syncStatus === 'syncing'
-                        ? 'text-amber-400 animate-pulse'
+                        ? 'text-teal-400 animate-pulse'
                         : 'text-red-400'
                   }`}
                 />

@@ -55,7 +55,7 @@ export class ErrorBoundary extends React.Component<
                 this.setState({ hasError: false, errorMessage: '' });
                 window.location.reload();
               }}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400 transition-colors cursor-pointer"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-teal-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-teal-400 transition-colors cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
               <span>Recargar aplicación</span>

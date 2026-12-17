@@ -18,6 +18,7 @@ import { DEFAULT_EXERCISES } from '../data/defaultExercises';
 import { generateInitialSampleWorkouts } from '../data/sampleWorkouts';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
+  CreatineLog,
   Exercise,
   PersonalRecord,
   RoutineTemplate,
@@ -28,10 +29,12 @@ import {
 } from '../types/workout';
 import { sounds } from '../utils/audio';
 import {
+  buildCreatineLogPayload,
   buildCustomExercisePayload,
   buildUserProfilePayload,
   buildWorkoutPayload,
   formatCurrentTimeHHMM,
+  getLocalDateString,
   sanitizeId,
 } from '../utils/firestoreSanitize';
 import { calculatePersonalRecords, checkIsSetPR } from '../utils/workoutCalculations';
@@ -82,6 +85,11 @@ interface WorkoutContextType {
   // Exercise library
   addCustomExercise: (newEx: Omit<Exercise, 'id'>) => Exercise;
 
+  // Creatine tracking
+  creatineLogs: CreatineLog[];
+  logCreatine: (date?: string, grams?: number, notes?: string) => void;
+  removeCreatineLog: (date: string) => void;
+
   // Rest timer
   startRestTimer: (seconds: number, exerciseName?: string, setNumber?: number) => void;
   pauseRestTimer: () => void;
@@ -93,11 +101,13 @@ interface WorkoutContextType {
   setWeightUnit: (unit: 'kg' | 'lb') => void;
   setSoundEnabled: (enabled: boolean) => void;
   setDefaultRestSeconds: (seconds: number) => void;
+  setDailyCreatineGrams: (grams: number) => void;
   resetToSampleData: () => Promise<void>;
   clearAllData: () => Promise<void>;
   importBackup: (data: {
     workouts: WorkoutSession[];
     exercises?: Exercise[];
+    creatineLogs?: CreatineLog[];
     settings?: UserSettings;
   }) => Promise<void>;
 }
@@ -106,6 +116,7 @@ const WorkoutContext = createContext<WorkoutContextType | undefined>(undefined);
 
 const WORKOUTS_KEY = 'vigorlog_workouts_v1';
 const EXERCISES_KEY = 'vigorlog_exercises_v1';
+const CREATINE_KEY = 'vigorlog_creatine_v1';
 const SETTINGS_KEY = 'vigorlog_settings_v1';
 const ACTIVE_WORKOUT_KEY = 'vigorlog_active_workout_v1';
 
@@ -150,14 +161,41 @@ function readLocalExercises(): Exercise[] {
   return DEFAULT_EXERCISES;
 }
 
-function readLocalSettings(): UserSettings {
+function readLocalCreatineLogs(): CreatineLog[] {
   try {
-    const saved = localStorage.getItem(SETTINGS_KEY);
-    if (saved) return JSON.parse(saved);
+    const saved = localStorage.getItem(CREATINE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
   } catch {
     // fallback
   }
-  return { weightUnit: 'kg', defaultRestSeconds: 90, soundEnabled: true };
+  return [];
+}
+
+function readLocalSettings(): UserSettings {
+  try {
+    const saved = localStorage.getItem(SETTINGS_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return {
+        weightUnit: parsed.weightUnit === 'lb' ? 'lb' : 'kg',
+        defaultRestSeconds:
+          typeof parsed.defaultRestSeconds === 'number' ? parsed.defaultRestSeconds : 90,
+        soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+        dailyCreatineGrams:
+          typeof parsed.dailyCreatineGrams === 'number' ? parsed.dailyCreatineGrams : 5,
+      };
+    }
+  } catch {
+    // fallback
+  }
+  return { weightUnit: 'kg', defaultRestSeconds: 90, soundEnabled: true, dailyCreatineGrams: 5 };
+}
+
+function sortCreatineDesc(list: CreatineLog[]): CreatineLog[] {
+  return [...list].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 function sortWorkoutsDesc(list: WorkoutSession[]): WorkoutSession[] {
@@ -175,6 +213,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [settings, setSettings] = useState<UserSettings>(readLocalSettings);
   const [exercises, setExercises] = useState<Exercise[]>(readLocalExercises);
   const [workouts, setWorkouts] = useState<WorkoutSession[]>(readLocalWorkouts);
+  const [creatineLogs, setCreatineLogs] = useState<CreatineLog[]>(readLocalCreatineLogs);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('local');
   const [syncError, setSyncError] = useState<string | null>(null);
   const [profileReadyUid, setProfileReadyUid] = useState<string | null>(null);
@@ -257,6 +296,15 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [exercises, authReady, uid]);
 
   useEffect(() => {
+    if (!authReady || uid) return;
+    try {
+      localStorage.setItem(CREATINE_KEY, JSON.stringify(creatineLogs));
+    } catch {
+      // Storage error
+    }
+  }, [creatineLogs, authReady, uid]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     } catch {
@@ -275,6 +323,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setLocalPendingMigrationCount(0);
       setWorkouts(readLocalWorkouts());
       setExercises(readLocalExercises());
+      setCreatineLogs(readLocalCreatineLogs());
       setSettings(readLocalSettings());
       return;
     }
@@ -297,6 +346,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
             defaultRestSeconds:
               typeof data.defaultRestSeconds === 'number' ? data.defaultRestSeconds : 90,
             soundEnabled: typeof data.soundEnabled === 'boolean' ? data.soundEnabled : true,
+            dailyCreatineGrams:
+              typeof data.dailyCreatineGrams === 'number' ? data.dailyCreatineGrams : 5,
           });
         } else {
           const payload = buildUserProfilePayload(uid, settingsRef.current, serverTimestamp(), true);
@@ -394,9 +445,37 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     );
 
+    const creatinePath = `users/${uid}/creatineLogs`;
+    const creatineQuery = query(
+      collection(db, 'users', uid, 'creatineLogs'),
+      where('userId', '==', uid),
+      limit(180)
+    );
+
+    const unsubCreatine = onSnapshot(
+      creatineQuery,
+      (snapshot) => {
+        const logs: CreatineLog[] = snapshot.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            date: String(data.date || d.id),
+            grams: typeof data.grams === 'number' ? data.grams : 5,
+            takenAt: String(data.takenAt || '08:00'),
+            notes: data.notes ? String(data.notes) : undefined,
+          };
+        });
+        setCreatineLogs(sortCreatineDesc(logs));
+      },
+      (error) => {
+        reportCloudError(error, OperationType.LIST, creatinePath);
+      }
+    );
+
     return () => {
       unsubWorkouts();
       unsubExercises();
+      unsubCreatine();
     };
   }, [authReady, uid, profileReadyUid, reportCloudError]);
 
@@ -856,6 +935,71 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return created;
   };
 
+  // Creatine tracking actions
+  const logCreatine = (date?: string, grams?: number, notes?: string) => {
+    const targetDate = date || getLocalDateString();
+    const amount = Math.max(
+      0.5,
+      Math.min(30, Math.round((grams ?? settings.dailyCreatineGrams ?? 5) * 10) / 10)
+    );
+    const takenAt = formatCurrentTimeHHMM();
+    const existingLog = creatineLogs.find((l) => l.date === targetDate);
+    const nextLog: CreatineLog = {
+      id: targetDate,
+      date: targetDate,
+      grams: amount,
+      takenAt,
+      notes: notes?.trim() ? notes.trim().slice(0, 200) : undefined,
+    };
+
+    if (settings.soundEnabled) {
+      sounds.playBeep(740, 0.12);
+    }
+
+    if (uid) {
+      const path = `users/${uid}/creatineLogs/${targetDate}`;
+      setSyncStatus('syncing');
+      if (existingLog) {
+        const updatePayload: Record<string, unknown> = {
+          grams: nextLog.grams,
+          takenAt: nextLog.takenAt,
+          updatedAt: serverTimestamp(),
+        };
+        if (nextLog.notes) {
+          updatePayload.notes = nextLog.notes;
+        }
+        updateDoc(doc(db, 'users', uid, 'creatineLogs', targetDate), updatePayload)
+          .then(() => setSyncStatus('synced'))
+          .catch((error) => reportCloudError(error, OperationType.UPDATE, path));
+      } else {
+        const { docId, data } = buildCreatineLogPayload(uid, nextLog, serverTimestamp(), true);
+        setDoc(doc(db, 'users', uid, 'creatineLogs', docId), data)
+          .then(() => setSyncStatus('synced'))
+          .catch((error) => reportCloudError(error, OperationType.CREATE, path));
+      }
+      return;
+    }
+
+    setCreatineLogs((prev) => {
+      const filtered = prev.filter((l) => l.date !== targetDate);
+      return sortCreatineDesc([nextLog, ...filtered]);
+    });
+  };
+
+  const removeCreatineLog = (date: string) => {
+    if (uid) {
+      const docId = sanitizeId(date, 'creatine');
+      const path = `users/${uid}/creatineLogs/${docId}`;
+      setSyncStatus('syncing');
+      deleteDoc(doc(db, 'users', uid, 'creatineLogs', docId))
+        .then(() => setSyncStatus('synced'))
+        .catch((error) => reportCloudError(error, OperationType.DELETE, path));
+      return;
+    }
+
+    setCreatineLogs((prev) => prev.filter((l) => l.date !== date));
+  };
+
   // Rest Timer Controls
   const pauseRestTimer = () => {
     setRestTimer((prev) => ({ ...prev, isPaused: true }));
@@ -893,6 +1037,12 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (partial.defaultRestSeconds !== undefined) {
       payload.defaultRestSeconds = Math.max(15, Math.min(600, Math.round(partial.defaultRestSeconds)));
     }
+    if (partial.dailyCreatineGrams !== undefined) {
+      payload.dailyCreatineGrams = Math.max(
+        1,
+        Math.min(30, Math.round(partial.dailyCreatineGrams * 2) / 2)
+      );
+    }
     updateDoc(doc(db, 'users', uid), payload).catch((error) =>
       reportCloudError(error, OperationType.UPDATE, path)
     );
@@ -911,6 +1061,12 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const setDefaultRestSeconds = (seconds: number) => {
     setSettings((prev) => ({ ...prev, defaultRestSeconds: seconds }));
     persistSettingsUpdate({ defaultRestSeconds: seconds });
+  };
+
+  const setDailyCreatineGrams = (grams: number) => {
+    const clean = Math.max(1, Math.min(30, Math.round(grams * 2) / 2));
+    setSettings((prev) => ({ ...prev, dailyCreatineGrams: clean }));
+    persistSettingsUpdate({ dailyCreatineGrams: clean });
   };
 
   const resetToSampleData = async () => {
@@ -969,6 +1125,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const importBackup = async (data: {
     workouts: WorkoutSession[];
     exercises?: Exercise[];
+    creatineLogs?: CreatineLog[];
     settings?: UserSettings;
   }) => {
     if (uid) {
@@ -989,6 +1146,17 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
             true
           );
           batch.set(doc(db, 'users', uid, 'exercises', docId), payload);
+        }
+      }
+      if (Array.isArray(data.creatineLogs)) {
+        for (const log of data.creatineLogs.slice(0, 120)) {
+          const { docId, data: payload } = buildCreatineLogPayload(
+            uid,
+            log,
+            serverTimestamp(),
+            true
+          );
+          batch.set(doc(db, 'users', uid, 'creatineLogs', docId), payload);
         }
       }
       const path = `users/${uid}/workouts`;
@@ -1012,6 +1180,9 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (Array.isArray(data.exercises)) {
       setExercises(data.exercises);
     }
+    if (Array.isArray(data.creatineLogs)) {
+      setCreatineLogs(sortCreatineDesc(data.creatineLogs));
+    }
     if (data.settings) {
       setSettings(data.settings);
     }
@@ -1022,6 +1193,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       value={{
         workouts,
         exercises,
+        creatineLogs,
         settings,
         personalRecords,
         activeWorkout,
@@ -1046,6 +1218,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateSet,
         completeSet,
         addCustomExercise,
+        logCreatine,
+        removeCreatineLog,
         startRestTimer,
         pauseRestTimer,
         resumeRestTimer,
@@ -1054,6 +1228,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setWeightUnit,
         setSoundEnabled,
         setDefaultRestSeconds,
+        setDailyCreatineGrams,
         resetToSampleData,
         clearAllData,
         importBackup,

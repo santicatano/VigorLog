@@ -77,7 +77,7 @@ export const ExerciseLibrary: React.FC = () => {
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400 shadow-md shadow-amber-500/20 transition-all cursor-pointer w-fit"
+          className="flex items-center gap-2 rounded-xl bg-teal-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-teal-400 shadow-md shadow-teal-500/20 transition-all cursor-pointer w-fit"
         >
           <Plus className="h-4 w-4" />
           <span>Nuevo Ejercicio</span>
@@ -93,7 +93,7 @@ export const ExerciseLibrary: React.FC = () => {
             placeholder="Buscar por nombre (ej. Sentadilla, Press, Dominadas)..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-slate-800 bg-slate-900/80 pl-9 pr-4 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+            className="w-full rounded-xl border border-slate-800 bg-slate-900/80 pl-9 pr-4 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
           />
         </div>
 
@@ -105,7 +105,7 @@ export const ExerciseLibrary: React.FC = () => {
               onClick={() => setSelectedMuscle(mg)}
               className={`px-3 py-2 rounded-xl capitalize whitespace-nowrap transition-colors font-medium cursor-pointer ${
                 selectedMuscle === mg
-                  ? 'bg-amber-500 text-slate-950 font-bold'
+                  ? 'bg-teal-500 text-slate-950 font-bold'
                   : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
               }`}
             >
@@ -124,11 +124,11 @@ export const ExerciseLibrary: React.FC = () => {
             <div
               key={ex.id}
               onClick={() => setSelectedExercise(ex)}
-              className="flex flex-col justify-between p-4 rounded-xl border border-slate-800 bg-slate-900/60 hover:border-amber-500/50 hover:bg-slate-900 transition-all cursor-pointer group"
+              className="flex flex-col justify-between p-4 rounded-xl border border-slate-800 bg-slate-900/60 hover:border-teal-500/50 hover:bg-slate-900 transition-all cursor-pointer group"
             >
               <div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-amber-400 capitalize">
+                  <span className="font-semibold text-teal-400 capitalize">
                     {ex.muscleGroup}
                   </span>
                   <span className="text-slate-500 text-[11px] capitalize">
@@ -136,14 +136,14 @@ export const ExerciseLibrary: React.FC = () => {
                   </span>
                 </div>
 
-                <h3 className="mt-1.5 text-sm font-bold text-white group-hover:text-amber-300 transition-colors">
+                <h3 className="mt-1.5 text-sm font-bold text-white group-hover:text-teal-300 transition-colors">
                   {ex.name}
                 </h3>
               </div>
 
               <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
                 {pr && pr.maxWeight > 0 ? (
-                  <span className="flex items-center gap-1 font-mono text-amber-400 font-bold">
+                  <span className="flex items-center gap-1 font-mono text-teal-400 font-bold">
                     <Trophy className="h-3 w-3" /> PR: {pr.maxWeight} {settings.weightUnit}
                   </span>
                 ) : (
@@ -164,7 +164,7 @@ export const ExerciseLibrary: React.FC = () => {
           <div className="w-full max-w-xl max-h-[85vh] flex flex-col rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between p-5 border-b border-slate-800">
               <div>
-                <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+                <span className="text-xs font-bold text-teal-400 uppercase tracking-wider">
                   {selectedExercise.muscleGroup} · {selectedExercise.equipment.replace('_', ' ')}
                 </span>
                 <h3 className="text-lg font-bold text-white mt-0.5">{selectedExercise.name}</h3>
@@ -185,7 +185,7 @@ export const ExerciseLibrary: React.FC = () => {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/80">
                       <div className="text-[11px] text-slate-400">Peso Máximo</div>
-                      <div className="font-mono text-xl font-bold text-amber-400 mt-1">
+                      <div className="font-mono text-xl font-bold text-teal-400 mt-1">
                         {pr?.maxWeight || 0} {settings.weightUnit}
                       </div>
                       <div className="text-[10px] text-slate-500 mt-0.5">
@@ -279,7 +279,7 @@ export const ExerciseLibrary: React.FC = () => {
                   placeholder="Ej. Press Militar con Mancuernas..."
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-teal-500"
                 />
               </div>
 
@@ -291,7 +291,7 @@ export const ExerciseLibrary: React.FC = () => {
                   <select
                     value={newMuscle}
                     onChange={(e) => setNewMuscle(e.target.value as MuscleGroup)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:outline-none focus:border-teal-500"
                   >
                     <option value="pecho">Pecho</option>
                     <option value="espalda">Espalda</option>
@@ -309,7 +309,7 @@ export const ExerciseLibrary: React.FC = () => {
                   <select
                     value={newEquipment}
                     onChange={(e) => setNewEquipment(e.target.value as Exercise['equipment'])}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:outline-none focus:border-teal-500"
                   >
                     <option value="barra">Barra</option>
                     <option value="mancuerna">Mancuerna</option>
@@ -330,7 +330,7 @@ export const ExerciseLibrary: React.FC = () => {
                   step="15"
                   value={newRest}
                   onChange={(e) => setNewRest(parseInt(e.target.value, 10) || 60)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-teal-500"
                 />
               </div>
 
@@ -344,7 +344,7 @@ export const ExerciseLibrary: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors"
+                  className="rounded-xl bg-teal-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-teal-400 transition-colors"
                 >
                   Crear Ejercicio
                 </button>

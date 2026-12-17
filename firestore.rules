@@ -47,7 +47,7 @@ service cloud.firestore {
     // =========================================================================
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'weightUnit', 'defaultRestSeconds', 'soundEnabled', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'weightUnit', 'defaultRestSeconds', 'soundEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'weightUnit', 'defaultRestSeconds', 'soundEnabled', 'dailyCreatineGrams', 'createdAt', 'updatedAt'])
         && data.uid is string
         && isValidId(data.uid)
         && data.uid == request.auth.uid
@@ -59,6 +59,7 @@ service cloud.firestore {
         && data.defaultRestSeconds >= 15
         && data.defaultRestSeconds <= 600
         && data.soundEnabled is bool
+        && (!('dailyCreatineGrams' in data) || (data.dailyCreatineGrams is number && data.dailyCreatineGrams >= 1 && data.dailyCreatineGrams <= 30))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -124,6 +125,34 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidCreatineLog(data, userId, logId) {
+      return data.keys().hasAll(['id', 'userId', 'date', 'grams', 'takenAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'date', 'grams', 'takenAt', 'notes', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id.size() == 10
+        && data.id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.id == logId
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.date == logId
+        && data.grams is number
+        && data.grams >= 0.5
+        && data.grams <= 30
+        && data.takenAt is string
+        && data.takenAt.size() >= 4
+        && data.takenAt.size() <= 10
+        && data.takenAt.matches('^[0-9]{1,2}:[0-9]{2}$')
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // Collection Rules
     // =========================================================================
@@ -143,7 +172,7 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['weightUnit', 'defaultRestSeconds', 'soundEnabled', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['weightUnit', 'defaultRestSeconds', 'soundEnabled', 'dailyCreatineGrams', 'updatedAt']);
 
       allow delete: if isVerifiedOwner(userId) && isValidId(userId);
 
@@ -223,6 +252,47 @@ service cloud.firestore {
         allow delete: if isVerifiedOwner(userId)
           && isValidId(userId)
           && isValidId(exerciseId)
+          && existing().userId == request.auth.uid
+          && userProfileExists(userId);
+      }
+
+      // Subcollection: Daily Creatine Intake Logs
+      match /creatineLogs/{logId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && isValidCreatineLog(incoming(), userId, logId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userProfileExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && isValidCreatineLog(incoming(), userId, logId)
+          && existing().userId == request.auth.uid
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['grams', 'takenAt', 'notes', 'updatedAt'])
+          && userProfileExists(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
           && existing().userId == request.auth.uid
           && userProfileExists(userId);
       }

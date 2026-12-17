@@ -23,8 +23,12 @@ import { useWorkout } from '../context/WorkoutContext';
 import { ROUTINE_TEMPLATES } from '../data/defaultExercises';
 import { Exercise, MuscleGroup, SetType, WorkoutExercise, WorkoutSet } from '../types/workout';
 import { calculateEstimated1RM, calculateExerciseVolume, calculateSessionVolume } from '../utils/workoutCalculations';
+import { CreatineQuickCard } from './CreatineTracker';
 
-export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({ onNavigateToAnalytics }) => {
+export const WorkoutLogger: React.FC<{
+  onNavigateToAnalytics: () => void;
+  onNavigateToCreatine: () => void;
+}> = ({ onNavigateToAnalytics, onNavigateToCreatine }) => {
   const { user, authReady, authLoading, signInWithGoogle } = useAuth();
   const {
     activeWorkout,
@@ -86,7 +90,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
         {authReady && !user && (
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3.5">
             <div className="flex items-center gap-3">
-              <Cloud className="h-5 w-5 shrink-0 text-amber-400" />
+              <Cloud className="h-5 w-5 shrink-0 text-teal-400" />
               <p className="text-xs sm:text-sm text-slate-300">
                 Conecta tu cuenta de Google para sincronizar automáticamente tus entrenamientos entre tu celular y computadora.
               </p>
@@ -103,10 +107,10 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
         )}
 
         {authReady && user && localPendingMigrationCount > 0 && (
-          <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3.5">
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-teal-500/30 bg-teal-500/10 px-4 py-3.5">
             <div className="flex items-center gap-3">
-              <CloudUpload className="h-5 w-5 shrink-0 text-amber-400" />
-              <p className="text-xs sm:text-sm text-amber-200">
+              <CloudUpload className="h-5 w-5 shrink-0 text-teal-400" />
+              <p className="text-xs sm:text-sm text-teal-200">
                 Tienes {localPendingMigrationCount} entrenamiento(s) guardado(s) localmente en este dispositivo. ¿Quieres subirlos a tu cuenta en la nube?
               </p>
             </div>
@@ -117,7 +121,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                 setMigrating(false);
               }}
               disabled={migrating}
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-teal-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-teal-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <CloudUpload className="h-3.5 w-3.5" />
               <span>{migrating ? 'Subiendo...' : 'Subir a la nube'}</span>
@@ -138,7 +142,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
             <div className="mt-6 flex flex-wrap gap-3">
               <button
                 onClick={() => startNewWorkout('Entrenamiento del Día', 'General')}
-                className="flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                className="flex items-center gap-2 rounded-xl bg-teal-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-teal-400 shadow-lg shadow-teal-500/20 transition-all cursor-pointer"
               >
                 <Play className="h-4 w-4 fill-current" />
                 <span>Iniciar Entrenamiento Vacío</span>
@@ -148,12 +152,15 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                 onClick={() => setIsTemplateModalOpen(true)}
                 className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700 transition-colors cursor-pointer"
               >
-                <Layers className="h-4 w-4 text-amber-400" />
+                <Layers className="h-4 w-4 text-teal-400" />
                 <span>Usar Plantilla Rápida</span>
               </button>
             </div>
           </div>
         </div>
+
+        {/* Daily Creatine Quick Check-In Card */}
+        <CreatineQuickCard onOpenFullTracker={onNavigateToCreatine} />
 
         {/* Quick Launch Routine Templates */}
         <div className="mt-10">
@@ -167,13 +174,13 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
               <div
                 key={tmpl.id}
                 onClick={() => startFromTemplate(tmpl)}
-                className="group relative flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/60 p-5 hover:border-amber-500/50 hover:bg-slate-900 transition-all cursor-pointer"
+                className="group relative flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/60 p-5 hover:border-teal-500/50 hover:bg-slate-900 transition-all cursor-pointer"
               >
                 <div>
-                  <div className="text-xs font-semibold text-amber-400 tracking-wide uppercase">
+                  <div className="text-xs font-semibold text-teal-400 tracking-wide uppercase">
                     {tmpl.category}
                   </div>
-                  <h3 className="mt-1.5 text-base font-bold text-white group-hover:text-amber-300 transition-colors">
+                  <h3 className="mt-1.5 text-base font-bold text-white group-hover:text-teal-300 transition-colors">
                     {tmpl.title}
                   </h3>
                   <p className="mt-1.5 text-xs text-slate-400 line-clamp-2">
@@ -183,7 +190,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
 
                 <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
                   <span>{tmpl.exercises.length} ejercicios</span>
-                  <span className="flex items-center gap-1 font-medium text-amber-400 group-hover:translate-x-1 transition-transform">
+                  <span className="flex items-center gap-1 font-medium text-teal-400 group-hover:translate-x-1 transition-transform">
                     Comenzar <ArrowRight className="h-3 w-3" />
                   </span>
                 </div>
@@ -214,11 +221,11 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                       startFromTemplate(tmpl);
                       setIsTemplateModalOpen(false);
                     }}
-                    className="p-4 rounded-xl border border-slate-800 bg-slate-950/60 hover:border-amber-500/60 hover:bg-slate-800/50 transition-all cursor-pointer"
+                    className="p-4 rounded-xl border border-slate-800 bg-slate-950/60 hover:border-teal-500/60 hover:bg-slate-800/50 transition-all cursor-pointer"
                   >
                     <div className="flex items-center justify-between">
                       <div className="font-bold text-white">{tmpl.title}</div>
-                      <span className="text-xs text-amber-400 font-medium">{tmpl.category}</span>
+                      <span className="text-xs text-teal-400 font-medium">{tmpl.category}</span>
                     </div>
                     <div className="mt-1 text-xs text-slate-400">{tmpl.description}</div>
                     <div className="mt-2 text-xs text-slate-500 flex flex-wrap gap-1.5">
@@ -256,7 +263,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
               type="text"
               value={activeWorkout.title}
               onChange={(e) => updateActiveWorkout({ ...activeWorkout, title: e.target.value })}
-              className="w-full bg-transparent text-xl sm:text-2xl font-extrabold text-white focus:outline-none focus:border-b focus:border-amber-500"
+              className="w-full bg-transparent text-xl sm:text-2xl font-extrabold text-white focus:outline-none focus:border-b focus:border-teal-500"
               placeholder="Nombre del entrenamiento..."
             />
             <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-400">
@@ -265,7 +272,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                 {activeWorkout.date} · Inicio: {activeWorkout.startTime}
               </span>
               <span>·</span>
-              <span className="font-semibold text-amber-400">
+              <span className="font-semibold text-teal-400">
                 {activeWorkout.routineTag || 'General'}
               </span>
             </div>
@@ -294,7 +301,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsExercisePickerOpen(true)}
-              className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 shadow-md shadow-amber-500/20 transition-all cursor-pointer"
+              className="flex items-center gap-2 rounded-xl bg-teal-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-teal-400 shadow-md shadow-teal-500/20 transition-all cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Agregar Ejercicio</span>
@@ -333,7 +340,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
             </p>
             <button
               onClick={() => setIsExercisePickerOpen(true)}
-              className="mt-4 flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400"
+              className="mt-4 flex items-center gap-1.5 rounded-lg bg-teal-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-teal-400"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Seleccionar Ejercicio</span>
@@ -352,7 +359,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                 {/* Exercise Header */}
                 <div className="flex flex-col gap-2 border-b border-slate-800/80 bg-slate-900/90 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-800 text-xs font-mono font-bold text-amber-400">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-800 text-xs font-mono font-bold text-teal-400">
                       {exIndex + 1}
                     </span>
                     <div>
@@ -364,7 +371,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                         {pr && pr.maxWeight > 0 && (
                           <>
                             <span>·</span>
-                            <span className="flex items-center gap-1 text-amber-400 font-medium">
+                            <span className="flex items-center gap-1 text-teal-400 font-medium">
                               <Trophy className="h-3 w-3" /> PR: {pr.maxWeight} {settings.weightUnit} (1RM: {pr.maxEstimated1RM} {settings.weightUnit})
                             </span>
                           </>
@@ -426,7 +433,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                                     setType: e.target.value as SetType,
                                   })
                                 }
-                                className="bg-slate-800 text-slate-300 rounded px-2 py-1 text-xs border border-slate-700/80 focus:outline-none focus:border-amber-500"
+                                className="bg-slate-800 text-slate-300 rounded px-2 py-1 text-xs border border-slate-700/80 focus:outline-none focus:border-teal-500"
                               >
                                 <option value="normal">Normal</option>
                                 <option value="warmup">Calent.</option>
@@ -448,7 +455,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                                       weight: parseFloat(e.target.value) || 0,
                                     })
                                   }
-                                  className="w-18 bg-slate-950 border border-slate-700 text-center font-mono font-bold text-white rounded px-2 py-1 text-sm tabular-nums focus:outline-none focus:border-amber-500"
+                                  className="w-18 bg-slate-950 border border-slate-700 text-center font-mono font-bold text-white rounded px-2 py-1 text-sm tabular-nums focus:outline-none focus:border-teal-500"
                                   placeholder="0"
                                 />
                               </div>
@@ -467,7 +474,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                                       reps: parseInt(e.target.value, 10) || 0,
                                     })
                                   }
-                                  className="w-16 bg-slate-950 border border-slate-700 text-center font-mono font-bold text-white rounded px-2 py-1 text-sm tabular-nums focus:outline-none focus:border-amber-500"
+                                  className="w-16 bg-slate-950 border border-slate-700 text-center font-mono font-bold text-white rounded px-2 py-1 text-sm tabular-nums focus:outline-none focus:border-teal-500"
                                   placeholder="0"
                                 />
                               </div>
@@ -519,7 +526,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                       onClick={() => addSetToExercise(workoutEx.id)}
                       className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-800/60 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
                     >
-                      <Plus className="h-3.5 w-3.5 text-amber-400" />
+                      <Plus className="h-3.5 w-3.5 text-teal-400" />
                       <span>Agregar Serie</span>
                     </button>
                   </div>
@@ -557,7 +564,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                   placeholder="Buscar ejercicio (ej. Banca, Sentadilla...)"
                   value={exerciseSearch}
                   onChange={(e) => setExerciseSearch(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-9 pr-4 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-9 pr-4 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
                 />
               </div>
 
@@ -569,7 +576,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                     onClick={() => setSelectedMuscleFilter(mg)}
                     className={`px-3 py-1 rounded-lg capitalize whitespace-nowrap transition-colors font-medium cursor-pointer ${
                       selectedMuscleFilter === mg
-                        ? 'bg-amber-500 text-slate-950 font-bold'
+                        ? 'bg-teal-500 text-slate-950 font-bold'
                         : 'bg-slate-800 text-slate-400 hover:text-white'
                     }`}
                   >
@@ -588,7 +595,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                     addExerciseToActive(ex);
                     setIsExercisePickerOpen(false);
                   }}
-                  className="flex items-center justify-between p-3 rounded-xl border border-slate-800/80 bg-slate-950/40 hover:border-amber-500/50 hover:bg-slate-800/50 transition-all cursor-pointer"
+                  className="flex items-center justify-between p-3 rounded-xl border border-slate-800/80 bg-slate-950/40 hover:border-teal-500/50 hover:bg-slate-800/50 transition-all cursor-pointer"
                 >
                   <div>
                     <div className="text-sm font-bold text-white">{ex.name}</div>
@@ -600,7 +607,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                       <span>Descanso {ex.defaultRestSeconds}s</span>
                     </div>
                   </div>
-                  <button className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-amber-400 hover:bg-amber-500 hover:text-slate-950 transition-colors">
+                  <button className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-teal-400 hover:bg-teal-500 hover:text-slate-950 transition-colors">
                     <Plus className="h-4 w-4" />
                   </button>
                 </div>
@@ -614,7 +621,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                       setIsCreatingCustom(true);
                       setCustomName(exerciseSearch);
                     }}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-bold text-slate-950"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Crear ejercicio personalizado</span>
@@ -626,9 +633,9 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
               {isCreatingCustom ? (
                 <form
                   onSubmit={handleCreateCustomExercise}
-                  className="mt-4 p-4 rounded-xl border border-amber-500/40 bg-slate-950/80 space-y-3"
+                  className="mt-4 p-4 rounded-xl border border-teal-500/40 bg-slate-950/80 space-y-3"
                 >
-                  <div className="text-xs font-bold text-amber-400 uppercase tracking-wide">
+                  <div className="text-xs font-bold text-teal-400 uppercase tracking-wide">
                     Crear Ejercicio Nuevo
                   </div>
                   <div>
@@ -639,7 +646,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                       value={customName}
                       onChange={(e) => setCustomName(e.target.value)}
                       placeholder="Nombre del ejercicio..."
-                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-500"
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-white focus:outline-none focus:border-teal-500"
                     />
                   </div>
                   <div>
@@ -647,7 +654,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                     <select
                       value={customMuscle}
                       onChange={(e) => setCustomMuscle(e.target.value as MuscleGroup)}
-                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-500"
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-white focus:outline-none focus:border-teal-500"
                     >
                       <option value="pecho">Pecho</option>
                       <option value="espalda">Espalda</option>
@@ -667,7 +674,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-1.5 text-xs font-bold bg-amber-500 text-slate-950 rounded-lg hover:bg-amber-400"
+                      className="px-4 py-1.5 text-xs font-bold bg-teal-500 text-slate-950 rounded-lg hover:bg-teal-400"
                     >
                       Guardar y Añadir
                     </button>
@@ -677,7 +684,7 @@ export const WorkoutLogger: React.FC<{ onNavigateToAnalytics: () => void }> = ({
                 <div className="pt-2 text-center">
                   <button
                     onClick={() => setIsCreatingCustom(true)}
-                    className="text-xs text-slate-400 hover:text-amber-400 transition-colors"
+                    className="text-xs text-slate-400 hover:text-teal-400 transition-colors"
                   >
                     + Crear ejercicio personalizado
                   </button>
